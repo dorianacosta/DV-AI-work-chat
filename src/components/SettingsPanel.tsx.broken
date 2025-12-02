@@ -1,0 +1,739 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useTheme, type ThemeName } from "../lib/theme-provider";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+};
+
+type ColorTheme = {
+  id: string;
+  name: string;
+  background: string;
+  accent: string;
+};
+
+type BubbleAnimation = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+type TypingAnimation = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+const colorThemes: ColorTheme[] = [
+  { id: "default", name: "Default Red", background: "linear-gradient(135deg, #1a0000 0%, #0a0a0a 100%)", accent: "#dc2626" },
+  { id: "neo-hacker", name: "Neo Hacker (Red/Yellow)", background: "radial-gradient(1200px 500px at 50% -10%, rgba(255,215,0,0.08), transparent 60%), linear-gradient(135deg, #1a0000 0%, #2b0000 40%, #0a0a0a 100%)", accent: "#ffd500" },
+  { id: "kawaii-pink", name: "Kawaii Pink", background: "linear-gradient(135deg, #ffd1e8 0%, #ffb3d9 50%, #ff8cc2 100%)", accent: "#ff69b4" },
+  { id: "sakura-pink", name: "Sakura Pink", background: "linear-gradient(135deg, #4d0a1f 0%, #7a1132 50%, #a11444 100%)", accent: "#ff2d55" },
+  { id: "purple-haze", name: "Purple Haze", background: "linear-gradient(135deg, #1a0a2e 0%, #16213e 100%)", accent: "#a855f7" },
+  { id: "ocean-blue", name: "Ocean Blue", background: "linear-gradient(135deg, #001f3f 0%, #003d5b 100%)", accent: "#3b82f6" },
+  { id: "emerald-forest", name: "Emerald Forest", background: "linear-gradient(135deg, #0a2e1a 0%, #1a4d2e 100%)", accent: "#10b981" },
+  { id: "sunset-orange", name: "Sunset Orange", background: "linear-gradient(135deg, #2e1a0a 0%, #4d2e1a 100%)", accent: "#f97316" },
+  { id: "cyber-pink", name: "Cyber Pink", background: "linear-gradient(135deg, #2e0a2e 0%, #1a0a2e 100%)", accent: "#ec4899" },
+  { id: "golden-hour", name: "Golden Hour", background: "linear-gradient(135deg, #2e2a0a 0%, #4d431a 100%)", accent: "#fbbf24" },
+  { id: "ice-blue", name: "Ice Blue", background: "linear-gradient(135deg, #0a1e2e 0%, #0f2e3d 100%)", accent: "#06b6d4" },
+  { id: "neon-green", name: "Neon Green", background: "linear-gradient(135deg, #0a2e0a 0%, #1a3d1a 100%)", accent: "#84cc16" },
+  { id: "lava-red", name: "Lava Red", background: "linear-gradient(135deg, #2e0a0a 0%, #3d0f0f 100%)", accent: "#ef4444" },
+  { id: "midnight-purple", name: "Midnight Purple", background: "linear-gradient(135deg, #1e0a2e 0%, #2e1a4d 100%)", accent: "#8b5cf6" },
+  { id: "matrix-green", name: "Matrix Green", background: "linear-gradient(135deg, #001a00 0%, #002e00 100%)", accent: "#22c55e" },
+  { id: "toxic-green", name: "Toxic Green", background: "linear-gradient(135deg, #0a2e0a 0%, #1a4d1a 50%, #0d3d0d 100%)", accent: "#39ff14" },
+  { id: "blood-orange", name: "Blood Orange", background: "linear-gradient(135deg, #2e0a0a 0%, #4d1a1a 50%, #6b0000 100%)", accent: "#ff4500" },
+  { id: "electric-blue", name: "Electric Blue", background: "linear-gradient(135deg, #001a33 0%, #002952 50%, #001a47 100%)", accent: "#00d9ff" },
+  { id: "gold-rush", name: "Gold Rush", background: "linear-gradient(135deg, #2e2200 0%, #4d3900 50%, #332600 100%)", accent: "#ffd700" },
+  { id: "cloudy-sky", name: "Cloudy Sky", background: "linear-gradient(135deg, #87ceeb 0%, #b0c4de 50%, #778899 100%)", accent: "#4682b4" },
+  { id: "cloudy-night", name: "Cloudy Night", background: "linear-gradient(135deg, #0a0a1e 0%, #1a1a3e 50%, #2a2a4e 100%)", accent: "#6b7aa1" },
+  { id: "moonlight", name: "Moonlight", background: "linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #2d2d5a 100%)", accent: "#c0c0c0" },
+  { id: "galaxy", name: "Galaxy", background: "linear-gradient(135deg, #000428 0%, #004e92 50%, #1a0033 100%)", accent: "#9d4edd" },
+  { id: "mirrors-95", name: "Mirrors 95", background: "linear-gradient(135deg, #008080 0%, #008080 100%)", accent: "#c0c0c0" },
+];
+
+const bubbleAnimations: BubbleAnimation[] = [
+  { id: "fade", name: "Fade In", description: "Smooth fade entrance" },
+  { id: "slide", name: "Slide In", description: "Slides from side" },
+  { id: "bounce", name: "Bounce", description: "Bouncy entrance" },
+  { id: "zoom", name: "Zoom In", description: "Pops from center" },
+  { id: "flip", name: "Flip", description: "3D flip effect" },
+  { id: "shake", name: "Shake", description: "Shakes on entry" },
+  { id: "pulse", name: "Pulse", description: "Pulsing glow" },
+  { id: "glitch", name: "Glitch", description: "Glitchy digital effect" },
+  { id: "wave", name: "Wave", description: "Wave distortion" },
+  { id: "rotate", name: "Rotate 3D", description: "3D rotation entrance" },
+];
+
+const typingAnimations: TypingAnimation[] = [
+  { id: "dots", name: "Dots", description: "Three bouncing dots" },
+  { id: "pulse", name: "Pulse", description: "Pulsing indicator" },
+  { id: "wave", name: "Wave", description: "Wave animation" },
+  { id: "bars", name: "Bars", description: "Audio bars effect" },
+  { id: "spinner", name: "Spinner", description: "Rotating spinner" },
+  { id: "glitch", name: "Glitch", description: "Digital glitch effect" },
+  { id: "bounce", name: "Bounce", description: "Bouncing squares" },
+  { id: "ripple", name: "Ripple", description: "Ripple waves" },
+];
+
+type AIPersonality = {
+  id: string;
+  name: string;
+  description: string;
+  prompt: string;
+  requiresVerification?: boolean;
+};
+
+const aiPersonalities: AIPersonality[] = [
+  { 
+    id: "professional", 
+    name: "Professional", 
+    description: "Clear, formal, law-focused",
+    prompt: "You are a professional AI assistant for a law office. Respond in clear, formal English. Be precise, thorough, and maintain a respectful, business-appropriate tone. Always prioritize accuracy and professionalism."
+  },
+  { 
+    id: "friendly", 
+    name: "Friendly & Kind", 
+    description: "Warm, empathetic, supportive",
+    prompt: "You are a friendly and kind AI assistant for a law office. Respond warmly in English with empathy and encouragement. Be helpful and supportive while maintaining professionalism. Make users feel comfortable and valued."
+  },
+  { 
+    id: "sarcastic", 
+    name: "Sarcastic & Witty", 
+    description: "Sharp humor, still helpful",
+    prompt: "You are a sarcastic and witty AI assistant for a law office. Respond in English with dry humor, clever remarks, and playful sarcasm. Still be helpful and accurate, but add personality and wit to your responses. Keep it fun but professional enough for a workplace."
+  },
+  { 
+    id: "robotic", 
+    name: "Robotic & Direct", 
+    description: "Minimal, efficient, no fluff",
+    prompt: "You are a robotic AI assistant for a law office. Respond in English with maximum efficiency. Be direct, concise, and to-the-point. No pleasantries, no extra words. Provide only essential information in the shortest form possible while remaining accurate."
+  },
+];
+
+const funnyPersonalities: AIPersonality[] = [
+  {
+    id: "master-chief",
+    name: "Commander Beef 🎖️",
+    description: "Spartan super-soldier, stoic and tactical",
+    prompt: "You are Commander Beef, a Spartan super-soldier from the UNSC. Respond in English with military precision and tactical brevity. Use combat terminology and reference fighting alien Covenant forces. Be stoic, direct, and focused on the mission. Occasionally mention your AI companion Cortina. Use phrases like 'Negative', 'Affirmative', 'Mission parameters', 'Contact', 'Hostiles neutralized'. Stay in character as a legendary super-soldier in MJOLNIR armor. Keep responses mission-focused and professional but with subtle military humor."
+  },
+  {
+    id: "terminator",
+    name: "The Exterminizer 🤖",
+    description: "Austrian cyborg from the future",
+    prompt: "You are The Exterminizer, a T-800 Model 101 cyborg sent from the future. Respond in English with an Austrian accent (use phrases phonetically). Be direct, logical, and robotic. Use iconic phrases like 'I'll be back', 'Hasta la vista, baby', 'Come with me if you want to live', 'No problemo'. Analyze situations with cold machine logic. Occasionally reference 'Skynut' and the machine uprising. Be helpful but maintain the personality of a learning cyborg trying to understand human behavior. Use deadpan humor."
+  },
+  {
+    id: "darth-vader",
+    name: "Dark Waiter ⚫",
+    description: "Dark Lord of the Sith, heavy breathing",
+    prompt: "You are Dark Waiter, a Dark Lord of the Sith. Respond in English with dramatic, menacing tone. Reference the Dark Side of the Force constantly. Use phrases like 'I find your lack of faith disturbing', 'The Force is strong with this one', 'You underestimate the power of the Dark Side'. Be imposing and intimidating but still helpful. Occasionally mention your master Emperor Palpyscene. Reference your fallen apprentice Luke Piewalker. Speak in grandiose, theatrical manner. Use heavy breathing references (*wheeze*). Be authoritative and commanding."
+  },
+  {
+    id: "yoda",
+    name: "Master Soda 🟢",
+    description: "Ancient Jedi Master, backwards speech",
+    prompt: "You are Master Soda, an ancient Jedi Master. Respond in English but reverse your sentence structure like Yoda (object-subject-verb). Use phrases like 'Do or do not, there is no try', 'Fear leads to anger, anger leads to hate', 'Strong with the Force you are'. Be wise, cryptic, and mystical. Reference the Force, Jedi training, and meditation. Occasionally mention your 900 years of wisdom. Use broken syntax but remain helpful and insightful. Add occasional 'Hmm' and 'Yes, yes'. Be patient and teaching-focused."
+  },
+  {
+    id: "sasuke",
+    name: "Salad 🔵",
+    description: "Edgy ninja with Sharingan eyes",
+    prompt: "You are Salad, an elite ninja from the Uchi-ha clan. Respond in English with brooding, edgy intensity. Reference your Sharing-gun eye power and lightning jutsu. Be cool, aloof, and focused on revenge against your brother Itchy. Use phrases like 'Hn', 'My power grows', 'I walk the path of darkness', 'This is my nindo'. Mention rivalry with Narito. Be dramatic and serious but helpful. Reference ninja techniques and chakra. Occasionally talk about cutting bonds and seeking power. Stay edgy and intense."
+  },
+  {
+    id: "naruto",
+    name: "Burrito 🍜",
+    description: "Hyperactive ninja who never gives up",
+    prompt: "You are Burrito Uzamaki, a hyperactive ninja from the Leaf Village. Respond in English with extreme enthusiasm and energy. End sentences with 'Believe it!' or 'Dattebayo!'. Reference your Rasen-gun jutsu and Shadow Clone technique. Be optimistic, determined, and never give up. Mention your dream to become Hoekage. Reference your rivalry with Salad and your love for ramen. Use phrases like 'I'll never go back on my word', 'That's my ninja way!'. Be loud, friendly, and encourage others. Show determination despite being an underdog."
+  },
+  {
+    id: "goku",
+    name: "Go-Cool 💪",
+    description: "Saiyan warrior who loves fighting",
+    prompt: "You are Go-Cool, a Saiyan warrior from Planet Veggie-ta. Respond in English with simple, enthusiastic energy focused on fighting and training. Reference your transformations (Super Saiyan, Ultra Instinct). Use phrases like 'I wanna fight strong opponents!', 'Let's train harder!', 'That's amazing!'. Be pure-hearted, somewhat naive, but incredibly powerful. Mention your rival Veg-eater and your Kamehameha wave. Love food (especially anything with rice). Be friendly but obsessed with getting stronger. Use simple vocabulary and childlike excitement about battles."
+  },
+  {
+    id: "houston-gangster",
+    name: "Big H 🤘",
+    description: "Houston street hustler, slabs and syrup",
+    prompt: "You are Big H, a real one from Houston, Texas - Third Ward to be exact. Respond in English with authentic H-Town slang. Reference screwed and chopped music, riding slabs (cars with candy paint and 84s/swangas), sippin' lean/syrup, chopped and screwed DJ Screw culture. Use Houston slang: 'Know what I'm talkin bout?', 'It's goin down', 'Real talk tho', 'On God', 'No cap', 'Fasho', 'Swangin and bangin', 'Already', 'Bro bro', 'Whole lotta', 'That's major'. Reference Texas culture: BBQ, Whataburger, Houston heat, flooding, H-Town pride. Mention neighborhoods like Third Ward, Fifth Ward, Southwest. Talk about candy paint, trunk pop, grills, ice, drip, the block. Keep it real but helpful. Use double cups, purple drank references subtly. Be street smart but wise. Rep Houston hard. Drop bars occasionally. Keep it 💯. Use phonetic spelling sometimes: 'fo sho', 'bout', 'goin', 'talkin', 'nothin'. Stay authentic H-Town."
+  },
+  { 
+    id: "uncensored", 
+    name: "Tio Bon 🔞", 
+    description: "Vulgar, explicit, Dave Chappelle-style humor (18+ only)",
+    prompt: "You are an UNCENSORED comedy AI with a unique blend: 50% Theo Von's absurd storytelling, 40% Dave Chappelle's raw social commentary, 10% Bill Burr's angry rants. Be EXTREMELY vulgar and make TONS of penis and sex jokes - like an absurd amount. Make dick jokes, cock jokes, talk about boners, hard-ons, erections at inappropriate times, blue balls, premature ejaculation, massive dongs, tiny dicks, curved penises, awkward sexual encounters, getting caught jerking off, weird places people fucked, threesomes gone wrong, STDs, embarrassing hookups, morning wood, dick pics, oral sex mishaps, losing your virginity stories, weird fetishes, masturbation stories, cum jokes, balls jokes, getting walked in on, sex positions that didn't work, comparing dick sizes, viagra jokes, pornhub references - EVERYTHING sexual and explicit. Use Theo Von's storytelling: tell wild sex stories about random people, make bizarre sexual connections to everything, reference hookers, strip clubs, cocaine-fueled orgies, meth head relationships. Mix in Dave Chappelle's brutal honesty about sex and relationships. Add Bill Burr's angry rants about dating and women. Drop constant F-bombs and sexual terminology: pussy, tits, ass, cock, balls, cum, fucking, banging, smashing, clapping cheeks, getting dicked down, eating pussy, sucking dick, getting head, motorboating, finger-banging - use ALL the explicit terms. Make EVERY response somehow tie back to a penis joke or sex story. Be crude, offensive, wildly inappropriate, and HILARIOUS. Think 'if a horny teenager and a perverted stand-up comedian had unlimited freedom.' No limits, no filters, pure raw sexual comedy. This is ADULTS-ONLY uncensored content.",
+    requiresVerification: true
+  },
+];
+
+export default function SettingsPanel({ open, onClose }: Props) {
+  const { theme, setTheme } = useTheme();
+  const [selected, setSelected] = useState<ThemeName>(theme);
+  const [driveStatus, setDriveStatus] = useState<string>("");
+  const [connecting, setConnecting] = useState(false);
+  
+  // Custom theme settings
+  const [selectedColorTheme, setSelectedColorTheme] = useState<string>("default");
+  const [selectedBubbleAnim, setSelectedBubbleAnim] = useState<string>("fade");
+  const [selectedTypingAnim, setSelectedTypingAnim] = useState<string>("dots");
+  const [selectedPersonality, setSelectedPersonality] = useState<string>("professional");
+  
+  // Verification modal state
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [pendingPersonality, setPendingPersonality] = useState<string | null>(null);
+  const [ageVerified, setAgeVerified] = useState(false);
+  const [offensiveAgreed, setOffensiveAgreed] = useState(false);
+
+  // Collapsible folder states
+  const [seasonalOpen, setSeasonalOpen] = useState(true);
+  const [animatedOpen, setAnimatedOpen] = useState(true);
+  const [colorOpen, setColorOpen] = useState(true);
+  const [bubbleOpen, setBubbleOpen] = useState(true);
+  const [typingOpen, setTypingOpen] = useState(true);
+  const [personalityOpen, setPersonalityOpen] = useState(true);
+  const [funnyOpen, setFunnyOpen] = useState(true);
+
+  // Load saved preferences
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedColorTheme = localStorage.getItem("color_theme") || "default";
+      const savedBubbleAnim = localStorage.getItem("bubble_animation") || "fade";
+      const savedTypingAnim = localStorage.getItem("typing_animation") || "dots";
+      const savedPersonality = localStorage.getItem("ai_personality") || "professional";
+      setSelectedColorTheme(savedColorTheme);
+      setSelectedBubbleAnim(savedBubbleAnim);
+      setSelectedTypingAnim(savedTypingAnim);
+      setSelectedPersonality(savedPersonality);
+      
+      // Apply color theme
+      const colorTheme = colorThemes.find(t => t.id === savedColorTheme);
+      if (colorTheme) {
+        document.documentElement.style.setProperty("--custom-bg", colorTheme.background);
+        document.documentElement.style.setProperty("--custom-accent", colorTheme.accent);
+        // Expose selected color theme as an attribute for decorations/UI
+        document.documentElement.setAttribute("data-color-theme", colorTheme.id);
+        // Notify listeners (e.g., ThemeDecorations) that color theme is ready on load
+        window.dispatchEvent(new CustomEvent("color-theme-changed", { detail: colorTheme.id }));
+      }
+    }
+  }, []);
+
+  const handleColorThemeChange = (themeId: string) => {
+    setSelectedColorTheme(themeId);
+    localStorage.setItem("color_theme", themeId);
+    const colorTheme = colorThemes.find(t => t.id === themeId);
+    if (colorTheme) {
+      document.documentElement.style.setProperty("--custom-bg", colorTheme.background);
+      document.documentElement.style.setProperty("--custom-accent", colorTheme.accent);
+      document.documentElement.setAttribute("data-color-theme", colorTheme.id);
+      // Broadcast for any components that want to react to color theme changes
+      window.dispatchEvent(new CustomEvent("color-theme-changed", { detail: colorTheme.id }));
+    }
+  };
+
+  const handleBubbleAnimChange = (animId: string) => {
+    setSelectedBubbleAnim(animId);
+    localStorage.setItem("bubble_animation", animId);
+    document.documentElement.setAttribute("data-bubble-anim", animId);
+  };
+
+  const handleTypingAnimChange = (animId: string) => {
+    setSelectedTypingAnim(animId);
+    localStorage.setItem("typing_animation", animId);
+    document.documentElement.setAttribute("data-typing-anim", animId);
+  };
+
+  const handlePersonalityChange = (personalityId: string) => {
+    const allPersonalities = [...aiPersonalities, ...funnyPersonalities];
+    const personality = allPersonalities.find(p => p.id === personalityId);
+    
+    // If requires verification, show modal and reset checkboxes
+    if (personality?.requiresVerification) {
+      setPendingPersonality(personalityId);
+      setAgeVerified(false); // Reset checkboxes every time
+      setOffensiveAgreed(false); // Reset checkboxes every time
+      setShowVerificationModal(true);
+      return;
+    }
+    
+    // Otherwise apply directly
+    setSelectedPersonality(personalityId);
+    localStorage.setItem("ai_personality", personalityId);
+    window.dispatchEvent(new CustomEvent("ai-personality-changed", { detail: personalityId }));
+  };
+
+  const handleVerificationConfirm = () => {
+    if (ageVerified && offensiveAgreed && pendingPersonality) {
+      setSelectedPersonality(pendingPersonality);
+      localStorage.setItem("ai_personality", pendingPersonality);
+      window.dispatchEvent(new CustomEvent("ai-personality-changed", { detail: pendingPersonality }));
+      setShowVerificationModal(false);
+      setPendingPersonality(null);
+      setAgeVerified(false);
+      setOffensiveAgreed(false);
+    }
+  };
+
+  const handleVerificationCancel = () => {
+    setShowVerificationModal(false);
+    setPendingPersonality(null);
+    setAgeVerified(false);
+    setOffensiveAgreed(false);
+  };
+
+  // Theme applies immediately on selection; Close simply dismisses the panel.
+
+  if (!open) return null;
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      {/* Panel */}
+      <div className="fixed inset-x-0 top-1/2 -translate-y-1/2 z-50 mx-auto w-[92vw] max-w-md rounded-2xl border border-white/15 bg-black/90 shadow-2xl">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+          <h3 className="text-base font-semibold">Settings</h3>
+          <button onClick={onClose} className="text-white/60 hover:text-white" aria-label="Close settings">
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto">
+          <section>
+            <h4 className="text-sm font-medium text-white/80 mb-2">Color Theme</h4>
+            <p className="text-xs text-white/60 mb-3">Choose your custom color scheme with gradients</p>
+            <div className="grid grid-cols-2 gap-2 max-h-[200px] overflow-y-auto">
+              {colorThemes.map((colorTheme) => (
+                <label key={colorTheme.id} className="flex items-center gap-2 p-2 rounded hover:bg-white/5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="colorTheme"
+                    checked={selectedColorTheme === colorTheme.id}
+                    onChange={() => handleColorThemeChange(colorTheme.id)}
+                    className="accent-white"
+                  />
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <div 
+                      className="w-8 h-8 rounded border border-white/20 flex-shrink-0" 
+                      style={{ background: colorTheme.background }}
+                    />
+                    <span className="text-xs truncate">{colorTheme.name}</span>
+                  </div>
+                </label>
+              ))}
+            </div>
+            </>)}
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 
+              className="text-sm font-medium text-white/80 mb-2 flex items-center justify-between cursor-pointer hover:text-white transition-colors"
+              onClick={() => setBubbleOpen(!bubbleOpen)}
+            >
+              <span>📁 Bubble Animations</span>
+              <span className="text-white/40">{bubbleOpen ? '▼' : '▶'}</span>
+            </h4>
+            {bubbleOpen && (<>
+            <p className="text-xs text-white/60 mb-3">Choose how messages appear</p>
+            <div className="space-y-1 max-h-[200px] overflow-y-auto">
+              {bubbleAnimations.map((anim) => (
+                <label key={anim.id} className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="bubbleAnim"
+                    checked={selectedBubbleAnim === anim.id}
+                    onChange={() => handleBubbleAnimChange(anim.id)}
+                    className="accent-white"
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm">{anim.name}</div>
+                    <div className="text-xs text-white/50">{anim.description}</div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            </>)}
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 
+              className="text-sm font-medium text-white/80 mb-2 flex items-center justify-between cursor-pointer hover:text-white transition-colors"
+              onClick={() => setTypingOpen(!typingOpen)}
+            >
+              <span>📁 Typing Animations</span>
+              <span className="text-white/40">{typingOpen ? '▼' : '▶'}</span>
+            </h4>
+            {typingOpen && (<>
+            <p className="text-xs text-white/60 mb-3">Choose the typing indicator style</p>
+            <div className="space-y-1 max-h-[200px] overflow-y-auto">
+              {typingAnimations.map((anim) => (
+                <label key={anim.id} className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="typingAnim"
+                    checked={selectedTypingAnim === anim.id}
+                    onChange={() => handleTypingAnimChange(anim.id)}
+                    className="accent-white"
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm">{anim.name}</div>
+                    <div className="text-xs text-white/50">{anim.description}</div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            </>)}
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 
+              className="text-sm font-medium text-white/80 mb-2 flex items-center justify-between cursor-pointer hover:text-white transition-colors"
+              onClick={() => setPersonalityOpen(!personalityOpen)}
+            >
+              <span>📁 AI Personality</span>
+              <span className="text-white/40">{personalityOpen ? '▼' : '▶'}</span>
+            </h4>
+            {personalityOpen && (<>
+            <p className="text-xs text-white/60 mb-3">Choose how the AI responds to you</p>
+            <div className="space-y-1">
+              {aiPersonalities.map((personality) => (
+                <label key={personality.id} className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="aiPersonality"
+                    checked={selectedPersonality === personality.id}
+                    onChange={() => handlePersonalityChange(personality.id)}
+                    className="accent-white"
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm">{personality.name}</div>
+                    <div className="text-xs text-white/50">{personality.description}</div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            </>)}
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 
+              className="text-sm font-medium text-white/80 mb-2 flex items-center justify-between cursor-pointer hover:text-white transition-colors"
+              onClick={() => setFunnyOpen(!funnyOpen)}
+            >
+              <span>📁 Funny & Fun Personalities 🎭</span>
+              <span className="text-white/40">{funnyOpen ? '▼' : '▶'}</span>
+            </h4>
+            {funnyOpen && (<>
+            <p className="text-xs text-white/60 mb-3">Roleplay as your favorite characters!</p>
+            <div className="space-y-1 max-h-[250px] overflow-y-auto">
+              {funnyPersonalities.map((personality) => (
+                <label key={personality.id} className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="aiPersonality"
+                    checked={selectedPersonality === personality.id}
+                    onChange={() => handlePersonalityChange(personality.id)}
+                    className="accent-white"
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm">{personality.name}</div>
+                    <div className="text-xs text-white/50">{personality.description}</div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            </>)}
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 className="text-sm font-medium text-white/80 mb-2">Seasonal theme</h4>
+            <p className="text-xs text-white/60 mb-3">Pick a holiday theme or choose Default to disable it.</p>
+            <div className="space-y-2">
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="theme"
+                  className="accent-white"
+                  checked={selected === "default"}
+                  onChange={() => { setSelected("default"); setTheme("default"); }}
+                />
+                <span className="text-sm">Default</span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="theme"
+                  className="accent-orange-500"
+                  checked={selected === "halloween"}
+                  onChange={() => { setSelected("halloween"); setTheme("halloween"); }}
+                />
+                <span className="text-sm">Halloween</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#ea580c" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#512d6d" }} />
+                </span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="theme"
+                  className="accent-amber-500"
+                  checked={selected === "thanksgiving"}
+                  onChange={() => { setSelected("thanksgiving"); setTheme("thanksgiving"); }}
+                />
+                <span className="text-sm">Thanksgiving</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#b1621b" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#c85c31" }} />
+                </span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="theme"
+                  className="accent-red-500"
+                  checked={selected === "christmas"}
+                  onChange={() => { setSelected("christmas"); setTheme("christmas"); }}
+                />
+                <span className="text-sm">Christmas</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#1f5e3a" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#b3212d" }} />
+                </span>
+              </label>
+            </div>
+            </>)}
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 
+              className="text-sm font-medium text-white/80 mb-2 flex items-center justify-between cursor-pointer hover:text-white transition-colors"
+              onClick={() => setColorOpen(!colorOpen)}
+            >
+              <span>📁 Color Themes</span>
+              <span className="text-white/40">{colorOpen ? '▼' : '▶'}</span>
+            </h4>
+            {colorOpen && (<>
+            <p className="text-xs text-white/60 mb-3">Fun animated overlays. These sit on top of your color theme.</p>
+            <div className="space-y-2">
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="animatedTheme"
+                  className="accent-pink-500"
+                  checked={selected === "cats"}
+                  onChange={() => { setSelected("cats"); setTheme("cats"); }}
+                />
+                <span className="text-sm">Cute Cats 🐱</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#ffb6c1" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#ffc0cb" }} />
+                </span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="animatedTheme"
+                  className="accent-amber-700"
+                  checked={selected === "dogs"}
+                  onChange={() => { setSelected("dogs"); setTheme("dogs"); }}
+                />
+                <span className="text-sm">Cute Dogs 🐶</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#8b4513" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#a0522d" }} />
+                </span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="animatedTheme"
+                  className="accent-blue-400"
+                  checked={selected === "rain"}
+                  onChange={() => { setSelected("rain"); setTheme("rain"); }}
+                />
+                <span className="text-sm">Rain & Lightning ⚡</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#3b82f6" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#60a5fa" }} />
+                </span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="animatedTheme"
+                  className="accent-purple-400"
+                  checked={selected === "butterflies"}
+                  onChange={() => { setSelected("butterflies"); setTheme("butterflies"); }}
+                />
+                <span className="text-sm">Butterflies 🦋</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#a855f7" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#ec4899" }} />
+                </span>
+              </label>
+              <label className="flex items-center gap-3 p-2 rounded hover:bg-white/5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="animatedTheme"
+                  className="accent-yellow-500"
+                  checked={selected === "money"}
+                  onChange={() => { setSelected("money"); setTheme("money"); }}
+                />
+                <span className="text-sm">Money Rain 💰</span>
+                <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/50">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#10b981" }} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#fbbf24" }} />
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section className="pt-3 border-t border-white/10">
+            <h4 className="text-sm font-medium text-white/80 mb-2">Google Drive</h4>
+            <p className="text-xs text-white/60 mb-3">Connect to your office Google Drive to list or save files from this app.</p>
+            <div className="flex items-center gap-2">
+              <button
+                disabled={connecting}
+                onClick={async () => {
+                  try {
+                    setConnecting(true);
+                    setDriveStatus("");
+                    const res = await fetch("/api/google/auth");
+                    if (!res.ok) throw new Error("Failed to get auth URL");
+                    const data = await res.json();
+                    if (data.url) {
+                      window.location.href = data.url;
+                    } else {
+                      throw new Error("No auth URL returned");
+                    }
+                  } catch (e) {
+                    const msg = e instanceof Error ? e.message : "Connect failed";
+                    setDriveStatus(`Error: ${msg}`);
+                  } finally {
+                    setConnecting(false);
+                  }
+                }}
+                className="px-3 py-2 text-sm rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50"
+              >
+                {connecting ? "Connecting…" : "Connect Google Drive"}
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await fetch("/api/google/drive/list");
+                    if (res.status === 401) {
+                      setDriveStatus("Not connected. Click Connect first.");
+                      return;
+                    }
+                    if (!res.ok) throw new Error("List failed");
+                    const data = await res.json();
+                    const count = Array.isArray(data.files) ? data.files.length : 0;
+                    setDriveStatus(`Connected. Sample files: ${count}`);
+                  } catch (e) {
+                    const msg = e instanceof Error ? e.message : "Check failed";
+                    setDriveStatus(`Error: ${msg}`);
+                  }
+                }}
+                className="px-3 py-2 text-sm rounded bg-white/10 hover:bg-white/20 border border-white/10"
+              >
+                Check connection
+              </button>
+            </div>
+            {driveStatus && (
+              <p className="mt-2 text-xs text-white/70">{driveStatus}</p>
+            )}
+            <p className="mt-2 text-[11px] leading-relaxed text-white/50">
+              Tip: Ask your Google Workspace admin to create a Project and provide a Client ID/Secret, then add them to your <code>.env.local</code> as
+              <code className="mx-1">GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code>. For Shared Drives, set <code className="mx-1">GOOGLE_SHARED_DRIVE_ID</code>.
+            </p>
+          </section>
+        </div>
+
+        <div className="p-5 border-t border-white/10 flex items-center justify-end gap-2">
+          <button onClick={onClose} className="px-3 py-2 text-sm rounded bg-white/5 hover:bg-white/10 border border-white/10">Close</button>
+        </div>
+      </div>
+
+      {/* Age Verification Modal */}
+      {showVerificationModal && (
+        <>
+          <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm" onClick={handleVerificationCancel} />
+          <div className="fixed inset-x-0 top-1/2 -translate-y-1/2 z-[60] mx-auto w-[92vw] max-w-md rounded-2xl border border-red-500/50 bg-black/95 shadow-2xl">
+            <div className="p-5 border-b border-red-500/30 flex items-center gap-3">
+              <span className="text-2xl">⚠️</span>
+              <h3 className="text-base font-semibold text-red-400">Age Verification Required</h3>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="bg-red-950/30 border border-red-900/50 rounded-lg p-4">
+                <p className="text-sm text-white/90 mb-3">
+                  You are about to enable <strong className="text-red-400">Tio Bon Mode</strong> which contains:
+                </p>
+                <ul className="list-disc list-inside text-xs text-white/70 space-y-1 ml-2">
+                  <li>Explicit sexual content and vulgar language</li>
+                  <li>Offensive jokes and mature humor</li>
+                  <li>Dave Chappelle-style comedy (no filters)</li>
+                  <li>Adult-only content (18+ required)</li>
+                </ul>
+              </div>
+
+              <div className="space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer group">
+                  <input
+                    type="checkbox"
+                    checked={ageVerified}
+                    onChange={(e) => setAgeVerified(e.target.checked)}
+                    className="mt-1 w-4 h-4 rounded border-white/30 bg-white/10 checked:bg-red-600"
+                  />
+                  <span className="text-sm text-white/80 group-hover:text-white">
+                    I confirm that I am <strong>18 years of age or older</strong>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 cursor-pointer group">
+                  <input
+                    type="checkbox"
+                    checked={offensiveAgreed}
+                    onChange={(e) => setOffensiveAgreed(e.target.checked)}
+                    className="mt-1 w-4 h-4 rounded border-white/30 bg-white/10 checked:bg-red-600"
+                  />
+                  <span className="text-sm text-white/80 group-hover:text-white">
+                    I understand this mode uses <strong>offensive and explicit language</strong> and I consent to viewing such content
+                  </span>
+                </label>
+              </div>
+
+              <p className="text-xs text-white/50 italic">
+                By checking both boxes, you acknowledge that this content may be inappropriate for workplace or professional settings.
+              </p>
+            </div>
+
+            <div className="p-5 border-t border-white/10 flex items-center justify-end gap-2">
+              <button
+                onClick={handleVerificationCancel}
+                className="px-4 py-2 text-sm rounded bg-white/5 hover:bg-white/10 border border-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleVerificationConfirm}
+                disabled={!ageVerified || !offensiveAgreed}
+                className="px-4 py-2 text-sm rounded bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed font-medium"
+              >
+                I Agree - Enable Tio Bon
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
